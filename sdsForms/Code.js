@@ -89,7 +89,6 @@ const PPE_KEYS = [
 ];
 
 function doGet(e) {
-  ensureDataModel();
   if (isApiRequest(e)) {
     return handleApiRequest("GET", e);
   }
@@ -119,12 +118,23 @@ function handleApiRequest(method, e) {
     switch (action) {
       case "login":
         result = login.apply(null, args);
+        result.data = getChemicals(result.user.department, result.user.role === "admin");
         break;
       case "restoreSession":
         result = restoreSession.apply(null, args);
+        result.data = getChemicals(result.user.department, result.user.role === "admin");
         break;
       case "getChemicals":
         result = getChemicals.apply(null, args);
+        break;
+      case "getInventoryData":
+        result = getInventoryData.apply(null, args);
+        break;
+      case "getCatalogData":
+        result = getCatalogData.apply(null, args);
+        break;
+      case "getRequestData":
+        result = getRequestData.apply(null, args);
         break;
       case "addChemicalToDept":
         result = addChemicalToDept.apply(null, args);
@@ -134,6 +144,12 @@ function handleApiRequest(method, e) {
         break;
       case "saveRequest":
         result = saveRequest.apply(null, args);
+        break;
+      case "updateRequestReview":
+        result = updateRequestReview.apply(null, args);
+        break;
+      case "getRequestAttachments":
+        result = getRequestAttachments.apply(null, args);
         break;
       case "getUploadContext":
         result = getUploadContext.apply(null, args);
@@ -209,12 +225,12 @@ function isApiRequest(e) {
 }
 
 function login(username, password) {
-  ensureDataModel();
+  ensureLoginDataModel();
   const inputUsername = sanitize(username).toLowerCase();
   const inputPassword = sanitize(password);
 
   if (!inputUsername || !inputPassword) {
-    throw new Error("กรุณาระบุ Username และ Password");
+    throw new Error("กรอก Username และ Password ก่อน");
   }
 
   const usersSheet = getSheet(SHEET_NAMES.users, USERS_HEADERS);
@@ -225,17 +241,17 @@ function login(username, password) {
   });
 
   if (!matchedUser) {
-    throw new Error("ไม่พบผู้ใช้งาน หรือบัญชีถูกปิดใช้งาน");
+    throw new Error("ไม่พบบัญชีนี้ หรือบัญชีถูกปิดใช้งาน");
   }
 
   const expectedPassword = sanitize(matchedUser.Password);
   if (!expectedPassword || expectedPassword !== inputPassword) {
-    throw new Error("Password ไม่ถูกต้อง");
+    throw new Error("รหัสผ่านไม่ถูกต้อง");
   }
 
   const department = sanitize(matchedUser.Department);
   if (!department) {
-    throw new Error("บัญชีนี้ยังไม่ผูกกับแผนก");
+    throw new Error("ยังไม่ได้กำหนดแผนกให้บัญชีนี้");
   }
 
   const role = sanitize(matchedUser.Role || "user").toLowerCase() || "user";
@@ -249,12 +265,10 @@ function login(username, password) {
       department,
       role
     },
-    data: getChemicals(role === "admin" ? "" : department, role === "admin")
   };
 }
 
 function restoreSession(sessionToken) {
-  ensureDataModel();
   const session = getSessionFromToken(sessionToken);
 
   const usersSheet = getSheet(SHEET_NAMES.users, USERS_HEADERS);
@@ -264,7 +278,7 @@ function restoreSession(sessionToken) {
   });
 
   if (!matchedUser || !isTruthy(matchedUser["Is Active"])) {
-    throw new Error("Session หมดอายุ กรุณาเข้าสู่ระบบใหม่");
+    throw new Error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง");
   }
 
   const role = normalizeRole(matchedUser.Role);
@@ -278,12 +292,58 @@ function restoreSession(sessionToken) {
       department,
       role
     },
-    data: getChemicals(role === "admin" ? "" : department, role === "admin")
   };
 }
 
+function getInventoryData(sessionToken) {
+  const session = getSessionFromToken(sessionToken);
+  const isAllDepartments = normalizeRole(session.role) === "admin";
+  const sheet = getSheet(SHEET_NAMES.inventory, INVENTORY_HEADERS);
+  const rows = readRowsAsObjects(sheet, INVENTORY_HEADERS);
+  const departments = getDepartmentList(rows);
+  const department = isAllDepartments ? "ทุกแผนก" : sanitize(session.department);
+  const inventory = rows
+    .filter((row) => isAllDepartments || sanitize(row[INVENTORY_HEADERS[0]]) === department)
+    .map((row) => ({
+      department: sanitize(row[INVENTORY_HEADERS[0]]),
+      sdsCode: sanitize(row[INVENTORY_HEADERS[1]]),
+      chemicalName: sanitize(row[INVENTORY_HEADERS[2]]),
+      tradeName: sanitize(row[INVENTORY_HEADERS[3]]),
+      maxQuantity: sanitize(row[INVENTORY_HEADERS[4]]),
+      storageArea: sanitize(row[INVENTORY_HEADERS[5]])
+    }));
+
+  return { department, isAllDepartments, departments, inventory };
+}
+
+function getCatalogData(sessionToken) {
+  getSessionFromToken(sessionToken);
+  const rows = readRowsAsObjects(getSheet(SHEET_NAMES.catalog, CATALOG_HEADERS), CATALOG_HEADERS);
+  const catalog = rows
+    .filter((row) => sanitize(row[CATALOG_HEADERS[0]]))
+    .map((row) => {
+      const checklist = readChecklistFromCatalogRow(row);
+      return {
+        sdsCode: sanitize(row[CATALOG_HEADERS[0]]),
+        chemicalName: sanitize(row[CATALOG_HEADERS[1]]),
+        tradeName: sanitize(row[CATALOG_HEADERS[2]]),
+        imageUrl: sanitize(row[CATALOG_HEADERS[3]]),
+        documentUrls: parseDocumentUrls(row[CATALOG_HEADERS[4]]),
+        categories: checklist.categories,
+        ppe: checklist.ppe,
+        code1: checklist.code1,
+        flammableInDepartment: checklist.flammableInDepartment
+      };
+    });
+  return { catalog, categoryConfig: CATEGORY_KEYS, ppeConfig: PPE_KEYS };
+}
+
+function getRequestData(sessionToken) {
+  const session = getSessionFromToken(sessionToken);
+  return readRequests(normalizeRole(session.role) === "admin" ? "" : sanitize(session.department));
+}
+
 function getUsers(sessionToken) {
-  ensureDataModel();
   assertAdmin(sessionToken);
 
   const usersSheet = getSheet(SHEET_NAMES.users, USERS_HEADERS);
@@ -332,7 +392,7 @@ function createUser(sessionToken, payload) {
 
   const now = new Date();
   usersSheet.appendRow([department, username, password, isActive, now, now, role]);
-  return { ok: true, message: "สร้างผู้ใช้เรียบร้อย" };
+  return { ok: true, message: "สร้างบัญชีผู้ใช้แล้ว" };
 }
 
 function updateUser(sessionToken, payload) {
@@ -361,7 +421,7 @@ function updateUser(sessionToken, payload) {
     .getRange(rowIndex, 1, 1, USERS_HEADERS.length)
     .setValues([[department, sanitize(existing.Username), sanitize(existing.Password), isActive, existing["Created At"] || new Date(), new Date(), role]]);
 
-  return { ok: true, message: "อัปเดตผู้ใช้เรียบร้อย" };
+  return { ok: true, message: "บันทึกข้อมูลผู้ใช้แล้ว" };
 }
 
 function resetUserPassword(sessionToken, username, newPassword) {
@@ -385,7 +445,7 @@ function resetUserPassword(sessionToken, username, newPassword) {
   usersSheet.getRange(rowIndex, 3).setValue(nextPassword);
   usersSheet.getRange(rowIndex, 6).setValue(new Date());
 
-  return { ok: true, message: "รีเซ็ตรหัสผ่านเรียบร้อย" };
+  return { ok: true, message: "เปลี่ยนรหัสผ่านแล้ว" };
 }
 
 function setUserActive(sessionToken, username, isActive) {
@@ -406,7 +466,7 @@ function setUserActive(sessionToken, username, isActive) {
   const rowIndex = target.rowIndex;
   usersSheet.getRange(rowIndex, 4).setValue(Boolean(isActive));
   usersSheet.getRange(rowIndex, 6).setValue(new Date());
-  return { ok: true, message: "อัปเดตสถานะผู้ใช้เรียบร้อย" };
+  return { ok: true, message: "เปลี่ยนสถานะผู้ใช้แล้ว" };
 }
 
 function getChemicals(department='ไตเทียม', includeAll) {
@@ -447,7 +507,7 @@ function getChemicals(department='ไตเทียม', includeAll) {
 
   const deptChemicals = deptRows.map((row) => toChemicalViewModel(row, catalogMap));
   const stats = buildStats(deptChemicals);
-  const requests = isAllDepartments ? getRequests("") : getRequests(activeDepartment);
+  const requests = isAllDepartments ? readRequests("") : readRequests(activeDepartment);
 
   return {
     department: activeDepartment,
@@ -786,14 +846,9 @@ function saveRequest(payload) {
   return {
     ok: true,
     requestId,
-    message: "บันทึกคำขอเรียบร้อย",
+    message: "บันทึกคำขอแล้ว",
     attachments: attachmentInfos
   };
-}
-
-function getRequests(department) {
-  ensureDataModel();
-  return getRequests(sanitize(department));
 }
 
 function getUploadContext(payload) {
@@ -901,23 +956,23 @@ function updateCatalogChemical(sessionToken, payload) {
     }
 
     if (entry.key === "code1") {
-      rowValues[index] = data.code1 ? "✓" : "";
+      rowValues[index] = !!data.code1;
       return;
     }
 
-    rowValues[index] = categories.indexOf(entry.label) >= 0 ? "✓" : "";
+    rowValues[index] = categories.indexOf(entry.label) >= 0;
   });
 
   PPE_KEYS.forEach((entry) => {
     const index = CATALOG_HEADERS.indexOf(entry.label);
     if (index >= 0) {
-      rowValues[index] = ppe.indexOf(entry.label) >= 0 ? "✓" : "";
+      rowValues[index] = ppe.indexOf(entry.label) >= 0;
     }
   });
 
   const flammableIndex = CATALOG_HEADERS.indexOf("สารเคมีไวไฟในแผนก");
   if (flammableIndex >= 0) {
-    rowValues[flammableIndex] = existingChecklist.flammableInDepartment ? "✓" : "";
+    rowValues[flammableIndex] = existingChecklist.flammableInDepartment;
   }
 
   catalogSheet.getRange(target.rowIndex, 1, 1, CATALOG_HEADERS.length).setValues([rowValues]);
@@ -925,7 +980,7 @@ function updateCatalogChemical(sessionToken, payload) {
 
   return {
     ok: true,
-    message: "อัปเดตข้อมูลสารเคมีกลางเรียบร้อย",
+    message: "บันทึกข้อมูลสารเคมีแล้ว",
     chemical: {
       sdsCode,
       chemicalName,
@@ -939,7 +994,7 @@ function updateCatalogChemical(sessionToken, payload) {
   };
 }
 
-function getRequests(department) {
+function readRequests(department) {
   const requestSheet = getSheet(SHEET_NAMES.requests, REQUEST_HEADERS);
   const rows = readRowsAsObjects(requestSheet, REQUEST_HEADERS);
 
@@ -950,15 +1005,60 @@ function getRequests(department) {
       requestedAt: row["Requested At"] instanceof Date ? row["Requested At"].toISOString() : sanitize(row["Requested At"]),
       department: sanitize(row.Department),
       requestType: sanitize(row["Request Type"]),
-      existingSdsCode: sanitize(row["รหัส SDS เดิม"]),
-      chemicalName: sanitize(row["ชื่อผลิตภัณฑ์/สารเคมี"]),
+      sdsCode: sanitize(row[REQUEST_HEADERS[4]]),
+      existingSdsCode: sanitize(row[REQUEST_HEADERS[4]]),
+      chemicalName: sanitize(row[REQUEST_HEADERS[5]]),
       tradeName: sanitize(row["Trade Name"]),
+      maxQuantity: sanitize(row[REQUEST_HEADERS[7]]),
+      storageArea: sanitize(row[REQUEST_HEADERS[8]]),
+      categories: sanitize(row[REQUEST_HEADERS[9]]),
+      ppe: sanitize(row[REQUEST_HEADERS[10]]),
+      code1: isChecked(row[REQUEST_HEADERS[11]]),
       status: sanitize(row.Status || "Pending"),
-      attachmentFolderId: sanitize(row["ไฟล์แนบ Folder ID"]),
-      attachmentUrls: sanitize(row["ไฟล์แนบ URL"]).split(/\n+/).filter(Boolean),
+      attachmentFolderId: sanitize(row[REQUEST_HEADERS[12]]),
+      attachmentUrls: sanitize(row[REQUEST_HEADERS[13]]).split(/\n+/).filter(Boolean),
+      reviewedAt: row["Reviewed At"] instanceof Date ? row["Reviewed At"].toISOString() : sanitize(row["Reviewed At"]),
       reviewerComment: sanitize(row["Reviewer Comment"])
     }))
     .sort((a, b) => (a.requestedAt < b.requestedAt ? 1 : -1));
+}
+
+function updateRequestReview(sessionToken, requestId, status, comment) {
+  assertAdmin(sessionToken);
+  const id = sanitize(requestId);
+  const nextStatus = sanitize(status);
+  if (!id || !["Pending", "Approved", "Denied"].includes(nextStatus)) {
+    throw new Error("สถานะคำขอไม่ถูกต้อง");
+  }
+
+  const sheet = getSheet(SHEET_NAMES.requests, REQUEST_HEADERS);
+  const row = readRowsAsObjects(sheet, REQUEST_HEADERS).findIndex((item) => sanitize(item["Request ID"]) === id);
+  if (row < 0) {
+    throw new Error("ไม่พบคำขอนี้");
+  }
+  sheet.getRange(row + 2, 15, 1, 3).setValues([[nextStatus, new Date(), sanitize(comment)]]);
+  return { ok: true };
+}
+
+function getRequestAttachments(sessionToken, requestId) {
+  assertAdmin(sessionToken);
+  const id = sanitize(requestId);
+  const rows = readRowsAsObjects(getSheet(SHEET_NAMES.requests, REQUEST_HEADERS), REQUEST_HEADERS);
+  const request = rows.find((item) => sanitize(item["Request ID"]) === id);
+  if (!request) throw new Error("ไม่พบคำขอนี้");
+  return sanitize(request[REQUEST_HEADERS[13]]).split(/\n+/).filter(Boolean).map((url) => {
+    const match = url.match(/\/d\/([\w-]+)/) || url.match(/[?&]id=([\w-]+)/);
+    if (!match) return { name: url, mimeType: "File", url, imageUrl: "" };
+    const file = DriveApp.getFileById(match[1]);
+    const mimeType = file.getMimeType();
+    return {
+      id: file.getId(),
+      name: file.getName(),
+      mimeType,
+      url: file.getUrl(),
+      imageUrl: mimeType.indexOf("image/") === 0 ? `https://lh3.googleusercontent.com/d/${file.getId()}` : ""
+    };
+  });
 }
 
 function ensureRequestAttachmentFolder(meta) {
@@ -1193,6 +1293,13 @@ function ensureDataModel() {
   ensureAdminUser();
 }
 
+function ensureLoginDataModel() {
+  const inventorySheet = getSheet(SHEET_NAMES.inventory, INVENTORY_HEADERS);
+  const departments = getDepartmentList(readRowsAsObjects(inventorySheet, INVENTORY_HEADERS));
+  ensureUsersByDepartments(departments);
+  ensureAdminUser();
+}
+
 function ensureUsersByDepartments(departments) {
   const usersSheet = getSheet(SHEET_NAMES.users, USERS_HEADERS);
   const userRows = readRowsAsObjects(usersSheet, USERS_HEADERS);
@@ -1358,12 +1465,12 @@ function createSessionToken(userRow) {
 function getSessionFromToken(sessionToken) {
   const token = sanitize(sessionToken);
   if (!token) {
-    throw new Error("Session หมดอายุ กรุณาเข้าสู่ระบบใหม่");
+    throw new Error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง");
   }
 
   const raw = CacheService.getScriptCache().get(`session:${token}`);
   if (!raw) {
-    throw new Error("Session หมดอายุ กรุณาเข้าสู่ระบบใหม่");
+    throw new Error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง");
   }
 
   return JSON.parse(raw);
