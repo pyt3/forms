@@ -271,6 +271,14 @@ function renderWorkOrderDetail(detail) {
     $('#workorder-detail-text').text(value)
 }
 
+function renderReceiver(data) {
+    const receiver = data.name || data.reciever
+    const container = $('#reciever').parent()
+    container.find('i').toggleClass('bi-check-circle-fill', !!receiver).toggleClass('bi-x-circle-fill', !receiver)
+    container.toggleClass('alert-success', !!receiver).toggleClass('alert-danger', !receiver)
+    $('#reciever').html(receiver ? '&nbsp;รับงานโดย:<br>' + receiver : '&nbsp;ยังไม่มีคนรับงาน')
+}
+
 function formatDowntime(seconds) {
     const totalMinutes = Math.floor(Math.max(0, seconds) / 60)
     const days = Math.floor(totalMinutes / 1440)
@@ -656,12 +664,7 @@ async function initialData() {
             }
             $('#code').val(data.code)
             if (!action && data.code) setupRelatedRepairHistoryButton(data)
-            if (!data.name && !data.reciever) {
-                $('#reciever').html('&nbsp;ยังไม่มีคนรับงาน')
-                $('#reciever').parent().find('i').removeClass('bi-check-circle-fill').addClass('bi-x-circle-fill')
-                $('#reciever').parent().removeClass('alert-success').addClass('alert-danger')
-            }
-            else $('#reciever').html("&nbsp;รับงานโดย:<br>" + (data.name || data.reciever))
+            renderReceiver(data)
             $('#code').val(data.code)
             wo = data.wo || data.workorder
             $('#workorder').html(data.wo || data.workorder || 'ยังไม่มี').parents('.col-12').removeClass('hidden')
@@ -1202,10 +1205,8 @@ async function initialData() {
             }
             job_detail = data.detail
             tg_thread_id = data.thread_id
+            renderReceiver(data)
             if (!data.name && !data.reciever) {
-                $('#reciever').html('&nbsp;ยังไม่มีคนรับงาน')
-                $('#reciever').parent().find('i').removeClass('bi-check-circle-fill').addClass('bi-x-circle-fill')
-                $('#reciever').parent().removeClass('alert-success').addClass('alert-danger')
                 if (current_user.site == 'PYT3') {
                     Swal.fire({
                         icon: 'warning',
@@ -1238,9 +1239,6 @@ async function initialData() {
                         }
                     })
                 }
-            }
-            else {
-                $('#reciever').html("&nbsp;รับงานโดย:<br> " + (data.name || data.reciever))
             }
             if (!data.code) $('#code').removeAttr('readonly').attr('placeholder', 'ระบุรหัส').attr('required', true)
             else $('#code').val(data.code)
@@ -1722,12 +1720,7 @@ async function initialData() {
                 $('#work-status').parent().removeClass('hidden')
             }
             $('#code').val(data.code)
-            if (!data.name && !data.reciever) {
-                $('#reciever').html('&nbsp;ยังไม่มีคนรับงาน')
-                $('#reciever').parent().find('i').removeClass('bi-check-circle-fill').addClass('bi-x-circle-fill')
-                $('#reciever').parent().removeClass('alert-success').addClass('alert-danger')
-            }
-            else $('#reciever').html("&nbsp;รับงานโดย:<br>" + (data.name || data.reciever))
+            renderReceiver(data)
             $('#code').val(data.code)
             wo = data.wo || data.workorder
             $('#workorder').html(data.wo || data.workorder || 'ยังไม่มี').parents('.col-12').removeClass('hidden')
@@ -2865,7 +2858,7 @@ async function register(name) {
 async function receivejob() {
     const toast = Swal.mixin({
         toast: true,
-        iconHtml: '<image src="https://img5.pic.in.th/file/secure-sv1/icons8-loading-infinity.gif" style="width: 50px; height: 50px;margin-start: 5px"/>',
+        iconHtml: '<i class="bi bi-arrow-clockwise animate-spin text-2xl" aria-hidden="true"></i>',
         customClass: sweetalert_custom_class,
         position: 'top',
         showConfirmButton: false,
@@ -2875,7 +2868,6 @@ async function receivejob() {
     $('#submit').prop('disabled', true)
     try {
         // Swal.fire({
-        //     iconHtml: '<image src="https://img5.pic.in.th/file/secure-sv1/icons8-loading-infinity.gif" style="width: 100px; height: 100px;"/>',
         //     customClass: {
         //         icon: 'border-0'
         //     },
@@ -2918,7 +2910,7 @@ async function receivejob() {
                     firestore.collection('jobdata/').doc(jobid).onSnapshot(doc => {
                         let data = doc.data()
                         if (data.reciever == current_user.name.toUpperCase()) {
-                            $('#reciever').html("&nbsp;รับงานโดย:<br> " + current_user.name.toUpperCase())
+                            renderReceiver(data)
                             $('#workorder').html('WO.' + data.wo).parents('.col-12').removeClass('hidden')
                             return
                         }
