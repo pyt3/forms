@@ -23,6 +23,7 @@ const SignatureLoader = (() => {
     'CHUTIKAN_DEENUSON':           '1EKBTptsgyGH58zAMR2fPOqXqvaUV-9Mm',
     'DARANPHOP_YIMYAM':            '1ffDvBvMwqB-Bi2GQTo2PvAYdHuGgeMzn',
     'ITTIPAT_IEMDEE':              '1ta8Vztff3dm67gNYNCI-eMTz9yIR0Mr2',
+    'JIDAPA_HORACHIT':             '1cOCEGb7Cf7HCl3wnx3NFFMNhTkhbNsAX',
     'JIRASSAYA_CHUENYOO':          '1Gst2r2MsQEaxVxDv0UF9AmWlx5fy45E4',
     'JIRAWAT__MAKARAPIROM':        '1rABkKpLPuOq0qF1SrnvHj06YSw7OiNvi',
     'KANISTHA_CHINRASRI':          '1_XCQ0F-BKKy3YE_bsBohaBCJX7abUBY4',
