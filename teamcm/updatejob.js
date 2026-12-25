@@ -1564,8 +1564,6 @@ async function initialData() {
         }
     })
 
-    flatpickr.localize(flatpickr.l10ns.th);
-    flatpickr('#follow-up-date', { altInput: true, altFormat: 'l d F Y', dateFormat: 'Y-m-d', minDate: new Date().fp_incr(1) });
     $('input[name="job-status"]').on('change', function () {
         const followUp = this.value === 'ต้องตามงานต่อ';
         $('#follow-up-date-wrap').toggleClass('hidden', !followUp);
@@ -1596,15 +1594,13 @@ async function initialData() {
             name: name,
             job_status: jobStatus,
             down: down ? true : null,
-            follow_up_date: $('#follow-up-date').val(),
+            follow_up_date: null,
             image: $('#image').attr('src'),
             date: new Date().toLocaleString('en-GB', { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hour12: false }),
             // thread_id: tg_thread_id
         }
         if (current_user.site.toUpperCase() === 'PYT3' && !update_data.job_status) {
             Swal.fire({ icon: 'error', title: 'กรุณาเลือกสถานะงาน', customClass: sweetalert_custom_class });
-        } else if (update_data.job_status === 'ต้องตามงานต่อ' && !update_data.follow_up_date) {
-            Swal.fire({ icon: 'error', title: 'กรุณาเลือกวันที่ต้องติดตาม', customClass: sweetalert_custom_class });
         } else if (update == "") {
             Swal.fire({
                 icon: 'error',
@@ -1864,7 +1860,7 @@ async function updateData(update_data) {
         code: update_data.code,
         job_status: update_data.job_status,
         down: update_data.down,
-        follow_up_date: update_data.job_status === 'ต้องตามงานต่อ' ? update_data.follow_up_date : null,
+        follow_up_date: null,
         updated_by_uid: uid,
     }).then(async (docRef) => {
         doc_ref = docRef
@@ -1883,7 +1879,7 @@ async function updateData(update_data) {
                 const jobData = jobSnapshot.data() || {}
                 const now = new Date()
                 const patch = {
-                    follow_up_date: update_data.job_status === 'ต้องตามงานต่อ' ? update_data.follow_up_date : null,
+                    follow_up_date: null,
                     down: update_data.job_status === 'งานจบแล้ว' ? null : update_data.down,
                 }
                 if (update_data.job_status === 'ต้องตามงานต่อ' && update_data.down && !jobData.downtime_start) {
