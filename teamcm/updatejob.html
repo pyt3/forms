@@ -99,7 +99,8 @@
             margin-top: -50px;
             border-radius: 8px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            animation: dot1_ 3s cubic-bezier(0.55, 0.3, 0.24, 0.99) infinite;
+            transform-origin: center;
+            animation: dot1_ 3s linear infinite;
         }
 
         .loader:nth-child(2) {
@@ -110,6 +111,7 @@
             margin-left: -75px;
             border-radius: 6px;
             background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform-origin: center;
             animation-name: dot2_;
         }
 
@@ -121,6 +123,7 @@
             margin-left: -20px;
             border-radius: 0 0 8px 8px;
             background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            transform-origin: center;
             animation-name: dot3_;
         }
 
@@ -128,26 +131,17 @@
 
             3%,
             97% {
-                width: 160px;
-                height: 100px;
-                margin-top: -50px;
-                margin-left: -80px;
+                transform: scale(1);
             }
 
             30%,
             36% {
-                width: 80px;
-                height: 120px;
-                margin-top: -60px;
-                margin-left: -40px;
+                transform: scale(.5, 1.2);
             }
 
             63%,
             69% {
-                width: 40px;
-                height: 80px;
-                margin-top: -40px;
-                margin-left: -20px;
+                transform: scale(.25, .8);
             }
         }
 
@@ -155,26 +149,17 @@
 
             3%,
             97% {
-                height: 90px;
-                width: 150px;
-                margin-left: -75px;
-                margin-top: -45px;
+                transform: scale(1);
             }
 
             30%,
             36% {
-                width: 70px;
-                height: 96px;
-                margin-left: -35px;
-                margin-top: -48px;
+                transform: scale(.47, 1.07);
             }
 
             63%,
             69% {
-                width: 32px;
-                height: 60px;
-                margin-left: -16px;
-                margin-top: -30px;
+                transform: scale(.21, .67);
             }
         }
 
@@ -182,27 +167,18 @@
 
             3%,
             97% {
-                height: 20px;
-                width: 40px;
-                margin-left: -20px;
-                margin-top: 50px;
+                transform: translateY(0) scale(1);
             }
 
             30%,
             36% {
-                width: 8px;
-                height: 8px;
-                margin-left: -5px;
-                margin-top: 49px;
+                transform: translateY(-1px) scale(.2, .4);
                 border-radius: 50%;
             }
 
             63%,
             69% {
-                width: 16px;
-                height: 4px;
-                margin-left: -8px;
-                margin-top: -37px;
+                transform: translateY(-87px) scale(.4, .2);
                 border-radius: 10px;
             }
         }
@@ -218,7 +194,7 @@
             background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
             border-radius: 12px;
             width: 100%;
-            transition: all 0.3s ease;
+            transition: border-color 150ms ease, background-color 150ms ease;
         }
 
         #signature:hover {
@@ -271,22 +247,26 @@
             border-radius: 50%;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-            transition: all 0.3s ease;
+            transition: transform 160ms ease, box-shadow 160ms ease;
         }
 
-        .fab:hover {
+        @media (hover: hover) and (pointer: fine) {
+          .fab:hover {
             transform: scale(1.1);
             box-shadow: 0 12px 30px rgba(102, 126, 234, 0.6);
+          }
         }
 
         /* Card hover effects */
         .card-hover {
-            transition: all 0.3s ease;
+            transition: transform 200ms ease, box-shadow 200ms ease;
         }
 
-        .card-hover:hover {
+        @media (hover: hover) and (pointer: fine) {
+          .card-hover:hover {
             transform: translateY(-5px);
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+          }
         }
 
         /* Input focus effects */
@@ -299,6 +279,7 @@
         .btn-ripple {
             position: relative;
             overflow: hidden;
+            transition: transform 140ms ease-out;
         }
 
         .btn-ripple:before {
@@ -306,33 +287,36 @@
             position: absolute;
             top: 50%;
             left: 50%;
-            width: 0;
-            height: 0;
+            width: 100%;
+            height: 100%;
             border-radius: 50%;
             background: rgba(255, 255, 255, 0.3);
-            transition: width 0.6s, height 0.6s;
-            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: transform 140ms ease-out, opacity 140ms ease-out;
+            transform: translate(-50%, -50%) scale(.15);
         }
 
         .btn-ripple:active:before {
-            width: 300px;
-            height: 300px;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(2);
+        }
+
+        .btn-ripple:active {
+            transform: scale(.97);
         }
 
         /* Enhanced animations for summary section */
         .prose {
-            animation: fadeInUp 0.6s ease-out;
+            animation: fadeIn 180ms cubic-bezier(0.23, 1, 0.32, 1);
         }
 
-        @keyframes fadeInUp {
+        @keyframes fadeIn {
             from {
                 opacity: 0;
-                transform: translateY(20px);
             }
 
             to {
                 opacity: 1;
-                transform: translateY(0);
             }
         }
 
@@ -362,19 +346,21 @@
             content: '';
             position: absolute;
             top: 0;
-            left: -100%;
             width: 100%;
             height: 100%;
+            transform: translateX(-100%);
             background: linear-gradient(90deg,
                     transparent,
                     rgba(255, 255, 255, 0.2),
                     transparent);
-            transition: left 0.5s;
+            transition: transform 250ms ease;
             z-index: -1;
         }
 
-        .btn-enhanced:hover::before {
-            left: 100%;
+        @media (hover: hover) and (pointer: fine) {
+            .btn-enhanced:hover::before {
+                transform: translateX(100%);
+            }
         }
 
         /* Pulse animation for important elements */
@@ -394,19 +380,20 @@
             }
         }
 
-        /* Smooth transitions for containers */
-        .transition-smooth {
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
         .emoji-btn {
             transition: transform 0.2s ease, filter 0.2s ease;
         }
 
-        .emoji-btn:hover,
-        .emoji-btn:focus {
+        .emoji-btn:focus-visible {
             transform: translateY(-4px) scale(1.08);
             filter: drop-shadow(0 8px 12px rgba(59, 130, 246, 0.25));
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .emoji-btn:hover {
+                transform: translateY(-4px) scale(1.08);
+                filter: drop-shadow(0 8px 12px rgba(59, 130, 246, 0.25));
+            }
         }
 
         .survey-choice {
@@ -415,14 +402,68 @@
             background: #f8fafc;
             padding: 0.75rem 0.5rem;
             min-width: 78px;
-            transition: all 0.2s ease;
+            transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
         }
 
-        .survey-choice:hover,
-        .survey-choice:focus {
+        .survey-choice:focus-visible {
             border-color: #60a5fa;
             background: #eff6ff;
             transform: translateY(-2px);
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .survey-choice:hover {
+                border-color: #60a5fa;
+                background: #eff6ff;
+                transform: translateY(-2px);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .loader,
+            .loader:nth-child(2),
+            .loader:nth-child(3) {
+                animation-name: loader-reduced;
+                animation-duration: 3s;
+                animation-timing-function: linear;
+            }
+
+            .prose {
+                animation-duration: 180ms;
+            }
+
+            .animate-spin,
+            .fab,
+            .card-hover,
+            .btn-ripple,
+            .btn-ripple::before,
+            .btn-enhanced::before,
+            .pulse-soft,
+            .emoji-btn,
+            .survey-choice {
+                transition-duration: 1ms;
+            }
+
+            .fab:hover,
+            .card-hover:hover,
+            .btn-ripple:active,
+            .btn-enhanced:hover::before,
+            .emoji-btn:hover,
+            .emoji-btn:focus-visible,
+            .survey-choice:hover,
+            .survey-choice:focus-visible {
+                transform: none;
+                filter: none;
+            }
+
+            .btn-ripple:active::before {
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        @keyframes loader-reduced {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .7; }
         }
 
         .survey-choice.active {
@@ -723,10 +764,10 @@
                                 <label class="text-sm font-medium text-gray-700">Request No.</label>
                                 <div class="flex space-x-2">
                                     <input type="text" id="request-no"
-                                        class="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all input-focus font-mono"
+                                        class="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors input-focus font-mono"
                                         readonly>
                                     <button id="edit-request"
-                                        class="px-4 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl transition-all btn-ripple"
+                                        class="px-4 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl transition-colors btn-ripple"
                                         title="Edit request number">
                                         <i class="bi bi-pencil-square"></i>
                                     </button>
@@ -737,7 +778,7 @@
                             <div class="space-y-2 hidden has-code">
                                 <label class="text-sm font-medium text-gray-700">Code</label>
                                 <input type="text" id="code"
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all input-focus font-mono"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors input-focus font-mono"
                                     readonly>
                             </div>
                         </div>
@@ -791,7 +832,7 @@
                     <!-- Signature Button -->
                     <div class="text-center hidden">
                         <button id="open-sign"
-                            class="w-full bg-white hover:bg-gray-50 border-2 border-dashed border-gray-300 hover:border-blue-400 rounded-xl p-6 transition-all group">
+                            class="w-full bg-white hover:bg-gray-50 border-2 border-dashed border-gray-300 hover:border-blue-400 rounded-xl p-6 transition-colors group">
                             <div class="flex items-center justify-center space-x-3">
                                 <img src="./signature-gif.gif" alt="sign" id="sign-icon"
                                     class="h-12 group-hover:scale-110 transition-transform">
@@ -815,7 +856,7 @@
                         </label>
                         <div class="relative">
                             <textarea name="update" id="update" rows="8" maxlength="5000"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all resize-none input-focus font-noto-serif-thai"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none input-focus font-noto-serif-thai"
                                 placeholder="กรอกข้อมูลอัพเดท..."></textarea>
                             <div class="absolute bottom-[-5] right-3 bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full"
                                 id="char-count">
@@ -823,7 +864,7 @@
                             </div>
                         </div>
                         <button
-                            class="mt-2 px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm rounded-lg transition-all unicode-charactor"
+                            class="mt-2 px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm rounded-lg transition-colors unicode-charactor"
                             id="caret-right-fill">
                             <i class="bi bi-caret-right-fill mr-1"></i>เพิ่มเครื่องหมาย
                         </button>
@@ -864,13 +905,13 @@
                                 <i class="bi bi-people mr-2"></i>รายชื่อผู้ติดต่อ
                             </label>
                             <button id="add-vendor-contact-btn" onclick="addContact()"
-                                class="px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg transition-all btn-ripple">
+                                class="px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg transition-colors btn-ripple">
                                 <i class="bi bi-plus-lg mr-1"></i>เพิ่มรายชื่อ
                             </button>
                         </div>
                         <p id="vendor-contact-empty" class="text-sm text-gray-500">ยังไม่มีรายชื่อผู้ติดต่อ</p>
                         <div id="vendor-contact-list"
-                            class="hidden bg-gray-50 border border-gray-200 rounded-xl transition-all">
+                            class="hidden bg-gray-50 border border-gray-200 rounded-xl transition-colors">
                             <!-- Contact list will be rendered here -->
                         </div>
                     </div>
@@ -882,7 +923,7 @@
                         </label>
                         <div class="relative">
                             <select name="name" id="name"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all input-focus bg-white appearance-none">
+                                class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors input-focus bg-white appearance-none">
                                 <option value="" selected disabled>เลือกชื่อผู้กรอก</option>
                                 <optgroup label="PYT1">
                                     <option value="BOONYANON MEETO">BOONYANON MEETO</option>
@@ -1032,17 +1073,17 @@
                     <div id="update-actions" class="mobile space-y-3">
                         <div class="update-action-grid grid grid-cols-1 md:grid-cols-3 gap-3">
                             <button
-                                class="w-full px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-all btn-ripple"
+                                class="w-full px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-colors btn-ripple"
                                 id="submit">
                                 <i class="bi bi-check-circle-fill mr-2"></i>ยืนยัน
                             </button>
                             <button
-                                class="w-full px-4 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all btn-ripple"
+                                class="w-full px-4 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl transition-colors btn-ripple"
                                 id="summary-btn">
                                 <i class="bi bi-file-text-fill mr-2"></i>สรุปงาน
                             </button>
                             <button
-                                class="w-full px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-all btn-ripple share-line-btn">
+                                class="w-full px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-colors btn-ripple share-line-btn">
                                 <i class="bi bi-line mr-2"></i>Share
                             </button>
                         </div>
@@ -1090,13 +1131,13 @@
                         <!-- More Update Button -->
                         <div class="flex justify-center flex-col md:flex-row gap-3">
                             <button
-                                class="w-full px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl font-medium"
+                                class="w-full px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl transition-colors btn-ripple shadow-lg font-medium"
                                 id="more-update-btn">
                                 <i class="bi bi-plus-circle mr-2"></i>
                                 อัพเดทเพิ่ม
                             </button>
                             <button
-                                class="w-full px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-all btn-ripple share-line-btn btn-enhanced">
+                                class="w-full px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-colors btn-ripple share-line-btn btn-enhanced">
                                 <i class="bi bi-line mr-2"></i>Share
                             </button>
                         </div>
@@ -1126,7 +1167,7 @@
         <div class="max-w-6xl mx-auto mt-5 flex justify-center">
             <button id="history-btn"
                 type="button"
-                class="hidden px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-xl transition-all btn-ripple">
+                class="hidden px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-xl transition-colors btn-ripple">
                 <i class="bi bi-clock-history mr-2"></i>
                 ดูงานที่เกี่ยวข้อง
             </button>
@@ -1172,7 +1213,7 @@
             class="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center transition-all duration-500 transform border border-blue-100">
             <div class="flex justify-end mb-2">
                 <button type="button" onclick="closeSurveyModal()"
-                    class="inline-flex items-center justify-center w-8 h-8 rounded-full text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-all"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded-full text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors"
                     aria-label="ปิดแบบประเมิน">
                     <i class="bi bi-x-lg"></i>
                 </button>
@@ -1214,7 +1255,7 @@
                 <p class="text-gray-600">คุณเลือกคะแนน: <span id="selected-feedback-label" class="font-semibold text-blue-600">-</span></p>
                 <div class="mt-6 flex flex-col gap-3">
                     <button onclick="confirmFeedback()"
-                        class="w-full px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-all">
+                        class="w-full px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-colors">
                         ยืนยันคะแนนและไปหน้าเซ็นชื่อ
                     </button>
                     <button onclick="resetSurvey()" class="text-sm text-blue-500 hover:underline">เปลี่ยนคะแนน</button>
